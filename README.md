@@ -8,7 +8,7 @@
   </a>
 </p>
 
-Showcase of rich media content types in MCP. Generate images (base64), audio, PDFs, HTML snippets, XML configs, stylesheets, scripts, and structured data — all returned as embedded content in tool responses.
+Showcase of rich MCP content. Generate images, audio, PDFs, text representations of HTML/CSS/JavaScript/XML, and structured data in tool responses.
 
 ![Media Mixer Demo](./repo-assets/demo.gif)
 
@@ -35,21 +35,21 @@ Or open the [Inspector](https://inspector.manufact.com/inspector?autoConnect=htt
 
 ## Features
 
-- **Image generation** — base64-encoded PNG images returned inline
+- **Image generation** — base64-encoded SVG images returned inline
 - **Audio generation** — audio content in tool responses
 - **PDF output** — generate PDF documents
-- **HTML/CSS/JS snippets** — return styled web content
+- **HTML/CSS/JS snippets** — return source text for clients to consume
 - **Structured data** — JSON arrays and XML configs
-- **Multiple MIME types** — demonstrates all supported content types
+- **Multiple MIME types** — demonstrates native image, audio, resource, and text blocks
 
 ## Tools
 
 | Tool | Description |
 |------|-------------|
-| `generate-image` | Generate a sample image (base64 PNG) |
+| `generate-image` | Generate a sample image (base64 SVG) |
 | `generate-audio` | Generate sample audio content |
 | `generate-pdf` | Generate a sample PDF document |
-| `get-report` | Get an HTML report |
+| `get-report` | Get a mixed text and embedded-resource report |
 | `get-html-snippet` | Get a styled HTML snippet |
 | `get-xml-config` | Get an XML configuration |
 | `get-stylesheet` | Get a CSS stylesheet |

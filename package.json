@@ -10,10 +10,13 @@
     "dev": "mcp-use dev",
     "start": "mcp-use start",
     "deploy": "mcp-use deploy",
-    "postinstall": "mcp-use generate-types || true"
+    "typecheck": "mcp-use typecheck",
+    "postinstall": "mcp-use typecheck || true"
   },
   "dependencies": {
-    "mcp-use": "1.22.1",
+    "mcp-use": "^2.0.4",
+    "react": "^19.2.4",
+    "react-dom": "^19.2.4",
     "zod": "4.3.5"
   },
   "devDependencies": {
