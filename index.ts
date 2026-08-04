@@ -1,20 +1,4 @@
-import {
-  MCPServer,
-  text,
-  object,
-  array,
-  markdown,
-  html,
-  css,
-  javascript,
-  xml,
-  image,
-  audio,
-  binary,
-  resource,
-  mix,
-  error,
-} from "mcp-use/server";
+import { MCPServer } from "mcp-use";
 import { z } from "zod";
 
 const server = new MCPServer({
@@ -23,7 +7,6 @@ const server = new MCPServer({
   version: "1.0.0",
   description:
     "Response helpers showcase — every content type (image, audio, binary, html, xml, css, js)",
-  baseUrl: process.env.MCP_URL || "http://localhost:3000",
   favicon: "favicon.ico",
   icons: [
     { src: "icon.svg", mimeType: "image/svg+xml", sizes: ["512x512"] },
@@ -34,16 +17,16 @@ const server = new MCPServer({
 // image()
 // ---------------------------------------------------------------------------
 
-server.tool(
+export const generateImage = server.tool(
   {
     name: "generate-image",
     description: "Generate a small SVG badge returned as a base64 image.",
-    schema: z.object({}),
+    inputSchema: z.object({}),
     annotations: { readOnlyHint: true },
   },
   async () => {
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><rect width="200" height="200" fill="#3b82f6"/><text x="100" y="110" text-anchor="middle" fill="white" font-size="24" font-family="sans-serif">MCP</text></svg>`;
-    return image(Buffer.from(svg).toString("base64"), "image/svg+xml");
+    return { content: [{ type: "image", data: Buffer.from(svg).toString("base64"), mimeType: "image/svg+xml" }] };
   },
 );
 
@@ -51,12 +34,12 @@ server.tool(
 // audio()
 // ---------------------------------------------------------------------------
 
-server.tool(
+export const generateAudio = server.tool(
   {
     name: "generate-audio",
     description:
       "Generate a tiny WAV file (1 s of silence at 8 kHz, 8-bit mono).",
-    schema: z.object({}),
+    inputSchema: z.object({}),
     annotations: { readOnlyHint: true },
   },
   async () => {
@@ -81,10 +64,7 @@ server.tool(
     header.writeUInt32LE(dataSize, 40);
 
     const silence = Buffer.alloc(numSamples, 128);
-    return audio(
-      Buffer.concat([header, silence]).toString("base64"),
-      "audio/wav",
-    );
+    return { content: [{ type: "audio", data: Buffer.concat([header, silence]).toString("base64"), mimeType: "audio/wav" }] };
   },
 );
 
@@ -92,11 +72,11 @@ server.tool(
 // binary() — minimal PDF
 // ---------------------------------------------------------------------------
 
-server.tool(
+export const generatePdf = server.tool(
   {
     name: "generate-pdf",
     description: "Generate a minimal valid PDF document.",
-    schema: z.object({}),
+    inputSchema: z.object({}),
     annotations: { readOnlyHint: true },
   },
   async () => {
@@ -122,7 +102,7 @@ server.tool(
       "%%EOF",
     ].join("\n");
 
-    return binary(Buffer.from(pdf).toString("base64"), "application/pdf");
+    return { content: [{ type: "resource", resource: { uri: "data:application/pdf;base64," + Buffer.from(pdf).toString("base64"), mimeType: "application/pdf", blob: Buffer.from(pdf).toString("base64") } }] };
   },
 );
 
@@ -130,25 +110,20 @@ server.tool(
 // mix() — combined response
 // ---------------------------------------------------------------------------
 
-server.tool(
+export const getReport = server.tool(
   {
     name: "get-report",
     description:
       "Return a mixed response combining text, markdown, and an embedded resource.",
-    schema: z.object({}),
+    inputSchema: z.object({}),
     annotations: { readOnlyHint: true },
   },
   async () => {
-    return mix(
-      text("Analysis Report"),
-      markdown(
-        "## Summary\n\n- **Records**: 1,234\n- **Anomalies**: 3\n- **Success rate**: 99.8%",
-      ),
-      resource(
-        "report://summary",
-        object({ records: 1234, anomalies: 3, successRate: 99.8 }),
-      ),
-    );
+    return { content: [
+      { type: "text", text: "Analysis Report" },
+      { type: "text", text: "## Summary\n\n- **Records**: 1,234\n- **Anomalies**: 3\n- **Success rate**: 99.8%" },
+      { type: "resource", resource: { uri: "report://summary", mimeType: "application/json", text: JSON.stringify({ records: 1234, anomalies: 3, successRate: 99.8 }) } },
+    ] };
   },
 );
 
@@ -156,20 +131,15 @@ server.tool(
 // html()
 // ---------------------------------------------------------------------------
 
-server.tool(
+export const getHtmlSnippet = server.tool(
   {
     name: "get-html-snippet",
     description: "Return an HTML snippet via the html() response helper.",
-    schema: z.object({}),
+    inputSchema: z.object({}),
     annotations: { readOnlyHint: true },
   },
   async () => {
-    return html(
-      "<div style='padding:16px;background:#f0f9ff;border-radius:8px;font-family:sans-serif'>" +
-        "<h2 style='color:#1e40af;margin:0'>HTML Content</h2>" +
-        "<p style='color:#3b82f6'>Rendered via the <code>html()</code> response helper.</p>" +
-        "</div>",
-    );
+    return { content: [{ type: "text", text: "<div style='padding:16px;background:#f0f9ff;border-radius:8px;font-family:sans-serif'><h2 style='color:#1e40af;margin:0'>HTML Content</h2><p style='color:#3b82f6'>Rendered as text content.</p></div>" }] };
   },
 );
 
@@ -177,17 +147,15 @@ server.tool(
 // xml()
 // ---------------------------------------------------------------------------
 
-server.tool(
+export const getXmlConfig = server.tool(
   {
     name: "get-xml-config",
     description: "Return an XML configuration document.",
-    schema: z.object({}),
+    inputSchema: z.object({}),
     annotations: { readOnlyHint: true },
   },
   async () => {
-    return xml(
-      '<?xml version="1.0"?>\n<config>\n  <server name="media-mixer" version="1.0.0" />\n  <feature name="image" enabled="true" />\n  <feature name="audio" enabled="true" />\n</config>',
-    );
+    return { content: [{ type: "text", text: '<?xml version="1.0"?>\n<config>\n  <server name="media-mixer" version="1.0.0" />\n  <feature name="image" enabled="true" />\n  <feature name="audio" enabled="true" />\n</config>' }] };
   },
 );
 
@@ -195,17 +163,15 @@ server.tool(
 // css()
 // ---------------------------------------------------------------------------
 
-server.tool(
+export const getStylesheet = server.tool(
   {
     name: "get-stylesheet",
     description: "Return a CSS stylesheet via the css() response helper.",
-    schema: z.object({}),
+    inputSchema: z.object({}),
     annotations: { readOnlyHint: true },
   },
   async () => {
-    return css(
-      "/* Media Mixer Theme */\n:root {\n  --primary: #3b82f6;\n  --bg: #f8fafc;\n}\nbody {\n  font-family: system-ui;\n  background: var(--bg);\n  color: #1e293b;\n}",
-    );
+    return { content: [{ type: "text", text: "/* Media Mixer Theme */\n:root {\n  --primary: #3b82f6;\n  --bg: #f8fafc;\n}\nbody {\n  font-family: system-ui;\n  background: var(--bg);\n  color: #1e293b;\n}" }] };
   },
 );
 
@@ -213,18 +179,16 @@ server.tool(
 // javascript()
 // ---------------------------------------------------------------------------
 
-server.tool(
+export const getScript = server.tool(
   {
     name: "get-script",
     description:
       "Return a JavaScript snippet via the javascript() response helper.",
-    schema: z.object({}),
+    inputSchema: z.object({}),
     annotations: { readOnlyHint: true },
   },
   async () => {
-    return javascript(
-      "// Media Mixer utility\nfunction formatBytes(bytes) {\n  const units = ['B', 'KB', 'MB', 'GB'];\n  let i = 0;\n  while (bytes >= 1024 && i < units.length - 1) { bytes /= 1024; i++; }\n  return `${bytes.toFixed(1)} ${units[i]}`;\n}\nconsole.log(formatBytes(1536)); // '1.5 KB'",
-    );
+    return { content: [{ type: "text", text: "// Media Mixer utility\nfunction formatBytes(bytes) {\n  const units = ['B', 'KB', 'MB', 'GB'];\n  let i = 0;\n  while (bytes >= 1024 && i < units.length - 1) { bytes /= 1024; i++; }\n  return `${bytes.toFixed(1)} ${units[i]}`;\n}\nconsole.log(formatBytes(1536)); // '1.5 KB'" }] };
   },
 );
 
@@ -232,19 +196,20 @@ server.tool(
 // array()
 // ---------------------------------------------------------------------------
 
-server.tool(
+export const getDataArray = server.tool(
   {
     name: "get-data-array",
     description: "Return a structured array of tool records.",
-    schema: z.object({}),
+    inputSchema: z.object({}),
     annotations: { readOnlyHint: true },
   },
   async () => {
-    return array([
+    const data = [
       { id: 1, name: "Image Generator", type: "media", status: "active" },
       { id: 2, name: "Audio Synthesizer", type: "media", status: "active" },
       { id: 3, name: "PDF Builder", type: "document", status: "active" },
-    ]);
+    ];
+    return { content: [{ type: "text", text: JSON.stringify(data) }], structuredContent: data };
   },
 );
 
@@ -252,22 +217,15 @@ server.tool(
 // resource()
 // ---------------------------------------------------------------------------
 
-server.tool(
+export const embedResource = server.tool(
   {
     name: "embed-resource",
     description: "Return an embedded resource with structured data.",
-    schema: z.object({}),
+    inputSchema: z.object({}),
     annotations: { readOnlyHint: true },
   },
   async () => {
-    return resource(
-      "data://embedded-config",
-      object({
-        theme: "dark",
-        version: "1.0.0",
-        features: ["image", "audio", "pdf"],
-      }),
-    );
+    return { content: [{ type: "resource", resource: { uri: "data://embedded-config", mimeType: "application/json", text: JSON.stringify({ theme: "dark", version: "1.0.0", features: ["image", "audio", "pdf"] }) } }] };
   },
 );
 
@@ -275,19 +233,17 @@ server.tool(
 // error()
 // ---------------------------------------------------------------------------
 
-server.tool(
+export const contentError = server.tool(
   {
     name: "content-error",
     description:
       "Demonstrate the error() response helper by returning a deliberate failure.",
-    schema: z.object({}),
+    inputSchema: z.object({}),
     annotations: { readOnlyHint: true },
   },
   async () => {
-    return error(
-      "This demonstrates the error() response helper. The tool intentionally reports a failure.",
-    );
+    return { isError: true, content: [{ type: "text", text: "This demonstrates the error() response helper. The tool intentionally reports a failure." }] };
   },
 );
 
-server.listen().then(() => console.log("Media Mixer running"));
+export default server;
